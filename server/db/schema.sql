@@ -65,5 +65,5 @@ VALUES (1, 'FIXED', 25.00, 2)
 ON CONFLICT (id) DO NOTHING;
 
 -- Seed default cities
-INSERT INTO cities (name) VALUES ('Mumbai'), ('Delhi'), ('Bangalore')
+INSERT INTO cities (name) VALUES ('Mumbai'), ('Delhi'), ('Bangalore'), ('Gandhinagar')
 ON CONFLICT (name) DO NOTHING;

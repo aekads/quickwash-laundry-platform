@@ -15,14 +15,14 @@ async function initDb() {
   // Seed default city-wise prices if empty
   const { rows: cities } = await pool.query('SELECT id, name FROM cities');
   const defaultPrices = {
-    Mumbai: { 'Wash & Fold': 60, 'Wash & Iron': 90, 'Dry Clean': 180, 'Express 24h': 130 },
-    Delhi: { 'Wash & Fold': 55, 'Wash & Iron': 85, 'Dry Clean': 160, 'Express 24h': 120 },
-    Bangalore: { 'Wash & Fold': 65, 'Wash & Iron': 95, 'Dry Clean': 190, 'Express 24h': 140 },
+    'Wash & Fold': 60,
+    'Wash & Iron': 90,
+    'Dry Clean': 180,
+    'Express 24h': 130,
   };
 
   for (const city of cities) {
-    const prices = defaultPrices[city.name] || defaultPrices.Mumbai;
-    for (const [serviceType, price] of Object.entries(prices)) {
+    for (const [serviceType, price] of Object.entries(defaultPrices)) {
       await pool.query(
         `INSERT INTO city_service_prices (city_id, service_type, price_per_kg)
          VALUES ($1, $2, $3)

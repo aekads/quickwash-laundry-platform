@@ -96,8 +96,14 @@ export default function App() {
   const [notes, setNotes] = useState('');
   const [myOrders, setMyOrders] = useState([]);
 
-  // Partner state
-  const [partnerName, setPartnerName] = useState(`Express Laundry (${partnerId.slice(-4)})`);
+  // Partner auth & state
+  const [partnerUser, setPartnerUser] = useState(() => {
+    const saved = sessionStorage.getItem('laundry_partner_user');
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [partnerLoginId, setPartnerLoginId] = useState('PART-101');
+  const [partnerLoginPass, setPartnerLoginPass] = useState('');
+  const [partnerName, setPartnerName] = useState('Express Laundry');
   const [partnerCityId, setPartnerCityId] = useState(1);
   const [partnerLat, setPartnerLat] = useState(19.078);
   const [partnerLng, setPartnerLng] = useState(72.879);
@@ -105,7 +111,12 @@ export default function App() {
   const [availableOrders, setAvailableOrders] = useState([]);
   const [claimedOrders, setClaimedOrders] = useState([]);
 
-  // Admin form & dashboard state
+  // Admin auth & dashboard state
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(
+    () => sessionStorage.getItem('laundry_admin_auth') === 'true'
+  );
+  const [adminUser, setAdminUser] = useState('');
+  const [adminPass, setAdminPass] = useState('');
   const [adminCityId, setAdminCityId] = useState(1);
   const [adminService, setAdminService] = useState('Wash & Fold');
   const [adminPrice, setAdminPrice] = useState(60);
@@ -176,19 +187,19 @@ export default function App() {
 
   useEffect(() => {
     if (!socket) return;
-    if (role === 'customer') {
-      socket.emit('register:customer', { customerId });
-    } else if (role === 'partner') {
+    if (role === 'customer' && customerUser) {
+      socket.emit('register:customer', { customerId: customerUser.id });
+    } else if (role === 'partner' && partnerUser) {
       socket.emit('register:partner', {
-        partnerId,
-        partnerName,
+        partnerId: partnerUser.id,
+        partnerName: partnerUser.name,
         cityId: partnerCityId,
         lat: partnerLat,
         lng: partnerLng,
         workingDays: workingDays.join(','),
       });
     }
-  }, [socket, role, customerId, partnerId, partnerName, partnerCityId, partnerLat, partnerLng, workingDays]);
+  }, [socket, role, customerUser, partnerUser, partnerCityId, partnerLat, partnerLng, workingDays]);
 
   const loadAdminData = async () => {
     try {
@@ -220,6 +231,33 @@ export default function App() {
     const t = setTimeout(() => setToast(''), 4000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  const handlePartnerLogin = (e) => {
+    e.preventDefault();
+    if (!partnerLoginId.trim() || partnerLoginPass !== 'partner123') {
+      setToast('Invalid Partner credentials. Use password: partner123');
+      return;
+    }
+    const user = {
+      id: partnerLoginId.trim().toUpperCase(),
+      name: partnerName.trim() || `Laundry (${partnerLoginId.trim().toUpperCase()})`,
+    };
+    sessionStorage.setItem('laundry_partner_user', JSON.stringify(user));
+    setPartnerUser(user);
+    setToast(`Logged in as ${user.name} (${user.id})`);
+  };
+
+  const handleAdminLogin = (e) => {
+    e.preventDefault();
+    if (adminUser === 'admin' && adminPass === 'admin123') {
+      sessionStorage.setItem('laundry_admin_auth', 'true');
+      setIsAdminLoggedIn(true);
+      loadAdminData();
+      setToast('Logged in as Admin');
+    } else {
+      setToast('Invalid Admin credentials. Use admin / admin123');
+    }
+  };
 
   const handleAddCity = async (e) => {
     e.preventDefault();
@@ -510,11 +548,11 @@ export default function App() {
                   </select>
                 </div>
                 <div className="form-group">
-                  <label>Est. Weight (kg)</label>
+                  <label>No. of Clothes / Pairs</label>
                   <input
                     type="number"
                     min="1"
-                    max="50"
+                    max="100"
                     className="form-control"
                     value={weightKg}
                     onChange={(e) => setWeightKg(e.target.value)}
@@ -581,13 +619,41 @@ export default function App() {
 
               <div className="order-item" style={{ marginBottom: 14 }}>
                 <div style={{ fontSize: '0.85rem', color: '#475569' }}>
-                  <div>Rate: ₹{priceEstimate.rate}/kg • Base: ₹{priceEstimate.base}</div>
+                  <div>Rate: ₹{priceEstimate.rate}/piece • Base: ₹{priceEstimate.base}</div>
                   <div>Platform Fee: ₹{priceEstimate.fee}</div>
                   <div style={{ fontWeight: 700, color: '#0f172a', marginTop: 4 }}>
                     Total: ₹{priceEstimate.total}
                   </div>
                 </div>
               </div>
+
+              {prices.filter((p) => Number(p.city_id) === Number(cityId)).length > 0 && (
+                <div className="order-item" style={{ marginBottom: 14 }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>
+                    City Rate Card
+                  </div>
+                  <table style={{ width: '100%', fontSize: '0.82rem', borderCollapse: 'collapse' }}>
+                    <thead>
+                      <tr style={{ textAlign: 'left', borderBottom: '1px solid #cbd5e1' }}>
+                        <th style={{ padding: '4px 0' }}>Service</th>
+                        <th style={{ padding: '4px 0', textAlign: 'right' }}>Rate / piece</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {prices
+                        .filter((p) => Number(p.city_id) === Number(cityId))
+                        .map((p) => (
+                          <tr key={p.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                            <td style={{ padding: '4px 0' }}>{p.service_type}</td>
+                            <td style={{ padding: '4px 0', textAlign: 'right', fontWeight: 600 }}>
+                              ₹{p.price_per_kg}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
 
               <div className="form-group">
                 <label>Notes (optional)</label>
@@ -631,7 +697,7 @@ export default function App() {
                         <strong>Drop:</strong> {order.drop_address}
                       </div>
                       <div>
-                        <strong>Service:</strong> {order.service_type} ({order.weight_kg} kg) •{' '}
+                        <strong>Service:</strong> {order.service_type} ({order.weight_kg} pcs) •{' '}
                         <strong>₹{order.total_price}</strong>
                       </div>
                       {order.partner_name && (
@@ -649,7 +715,51 @@ export default function App() {
         </div>
       )}
 
-      {role === 'partner' && (
+      {role === 'partner' && !partnerUser && (
+        <div className="card" style={{ maxWidth: 420, margin: '0 auto' }}>
+          <div className="card-title">
+            <span>Laundry Partner Login</span>
+          </div>
+          <form onSubmit={handlePartnerLogin}>
+            <div className="form-group">
+              <label>Partner ID (each laundry has its own ID)</label>
+              <input
+                className="form-control"
+                value={partnerLoginId}
+                onChange={(e) => setPartnerLoginId(e.target.value)}
+                placeholder="e.g., PART-101"
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Laundry / Partner Name</label>
+              <input
+                className="form-control"
+                value={partnerName}
+                onChange={(e) => setPartnerName(e.target.value)}
+                placeholder="e.g., Express Laundry"
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Password</label>
+              <input
+                type="password"
+                className="form-control"
+                value={partnerLoginPass}
+                onChange={(e) => setPartnerLoginPass(e.target.value)}
+                placeholder="partner123"
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-primary">
+              Login to Partner Dashboard
+            </button>
+          </form>
+        </div>
+      )}
+
+      {role === 'partner' && partnerUser && (
         <div className="grid-2">
           <div className="card">
             <div className="card-title">
@@ -756,7 +866,7 @@ export default function App() {
                         <strong>Drop:</strong> {order.drop_address}
                       </div>
                       <div>
-                        <strong>Service:</strong> {order.service_type} • {order.weight_kg} kg
+                        <strong>Service:</strong> {order.service_type} • {order.weight_kg} pcs
                       </div>
                       {order.pickup_slot && (
                         <div>
@@ -775,8 +885,8 @@ export default function App() {
                       onClick={() =>
                         socket.emit('order:accept', {
                           orderId: order.id,
-                          partnerId,
-                          partnerName,
+                          partnerId: partnerUser.id,
+                          partnerName: partnerUser.name,
                         })
                       }
                     >
@@ -839,7 +949,7 @@ export default function App() {
                           onClick={() =>
                             socket.emit('order:update_status', {
                               orderId: order.id,
-                              partnerId,
+                              partnerId: partnerUser.id,
                               status: next.status,
                             })
                           }
@@ -856,7 +966,41 @@ export default function App() {
         </div>
       )}
 
-      {role === 'admin' && (
+      {role === 'admin' && !isAdminLoggedIn && (
+        <div className="card" style={{ maxWidth: 420, margin: '0 auto' }}>
+          <div className="card-title">
+            <span>Admin Login</span>
+          </div>
+          <form onSubmit={handleAdminLogin}>
+            <div className="form-group">
+              <label>Username</label>
+              <input
+                className="form-control"
+                value={adminUser}
+                onChange={(e) => setAdminUser(e.target.value)}
+                placeholder="admin"
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Password</label>
+              <input
+                type="password"
+                className="form-control"
+                value={adminPass}
+                onChange={(e) => setAdminPass(e.target.value)}
+                placeholder="admin123"
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-primary">
+              Login to Admin Dashboard
+            </button>
+          </form>
+        </div>
+      )}
+
+      {role === 'admin' && isAdminLoggedIn && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <div className="card">
             <div className="card-title">
@@ -980,7 +1124,7 @@ export default function App() {
                     />
                   </div>
                   <div className="form-group">
-                    <label>Price per kg (₹)</label>
+                    <label>Price per piece (₹)</label>
                     <input
                       type="number"
                       className="form-control"
@@ -1089,7 +1233,7 @@ export default function App() {
                           <strong>Partner:</strong> {o.partner_name || 'Unassigned'}
                         </div>
                         <div>
-                          <strong>Service:</strong> {o.service_type} ({o.weight_kg} kg) •{' '}
+                          <strong>Service:</strong> {o.service_type} ({o.weight_kg} pcs) •{' '}
                           <strong>Radius:</strong> {o.radius_km} km
                         </div>
                         <div>
