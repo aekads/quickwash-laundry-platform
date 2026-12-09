@@ -110,6 +110,7 @@ export default function App() {
     return saved ? JSON.parse(saved) : null;
   });
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showBookingView, setShowBookingView] = useState(false);
   const [loginName, setLoginName] = useState('');
   const [loginPhone, setLoginPhone] = useState('');
   const [cityId, setCityId] = useState(1);
@@ -399,6 +400,7 @@ export default function App() {
     sessionStorage.setItem('laundry_customer_user', JSON.stringify(user));
     setCustomerUser(user);
     setShowLoginModal(false);
+    setShowBookingView(true);
     if (socket) {
       socket.emit('register:customer', { customerId: user.id });
     }
@@ -524,16 +526,34 @@ export default function App() {
                 <h2 style={{ fontSize: '2rem', fontWeight: 800, lineHeight: 1.15, marginBottom: 12 }}>
                   World Class DRY CLEAN &amp; LAUNDRY Service, NOW IN YOUR CITY
                 </h2>
-                <p style={{ fontSize: '0.98rem', opacity: 0.92, marginBottom: 16 }}>
+                <p style={{ fontSize: '0.98rem', opacity: 0.92, marginBottom: 18 }}>
                   Free pickup &amp; drop in 2-hour slots (9 AM – 9 PM). Regular &amp; Express delivery in 24 hours to 4 days.
                 </p>
-                <a
-                  href="#book-pickup"
-                  className="btn"
-                  style={{ background: '#ffffff', color: '#4f46e5', fontWeight: 700 }}
-                >
-                  Schedule Free Pickup
-                </a>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!customerUser) {
+                        setShowLoginModal(true);
+                      } else {
+                        setShowBookingView(true);
+                      }
+                    }}
+                    className="btn"
+                    style={{ background: '#ffffff', color: '#4f46e5', fontWeight: 700 }}
+                  >
+                    Schedule Free Pickup
+                  </button>
+                  <a
+                    href="https://wa.me/919876543210"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn"
+                    style={{ background: '#16a34a', color: '#ffffff', fontWeight: 700 }}
+                  >
+                    Chat On WhatsApp
+                  </a>
+                </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 {[
@@ -638,6 +658,8 @@ export default function App() {
             </div>
           </div>
 
+          {showBookingView && (
+          <>
           <div id="book-pickup" className="grid-2">
           <div className="card">
             <div className="card-title">
@@ -1006,6 +1028,99 @@ export default function App() {
               </form>
             </div>
           </div>
+          </>
+          )}
+
+          {/* Customer Reviews */}
+          <div className="card">
+            <div className="card-title">
+              <span>What Our Customers Say</span>
+              <span className="badge badge-delivered">4.9 ★ Rated</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+              {[
+                { name: 'Priya M.', city: 'Mumbai', text: 'Super fast pickup in my 2-hour slot and clothes came back crisply steam-ironed!' },
+                { name: 'Arjun K.', city: 'Gandhinagar', text: 'Transparent per-piece pricing and live tracking. Way easier than local laundry.' },
+                { name: 'Neha S.', city: 'Bangalore', text: 'Used Express 24h for my silk saree—spotless dry cleaning and on-time drop.' },
+              ].map((rev) => (
+                <div key={rev.name} className="order-item">
+                  <div style={{ color: '#f59e0b', fontSize: '0.85rem', marginBottom: 4 }}>★★★★★</div>
+                  <p style={{ fontSize: '0.85rem', color: '#334155', marginBottom: 8 }}>&ldquo;{rev.text}&rdquo;</p>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a' }}>
+                    {rev.name} • {rev.city}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* FAQ Section */}
+          <div className="card">
+            <div className="card-title">
+              <span>Frequently Asked Questions</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {[
+                { q: 'How fast is the pickup & delivery?', a: 'Pickups happen in your chosen 2-hour slot (9 AM – 9 PM). Delivery is minimum 24 hours and maximum 4 days.' },
+                { q: 'Are there any hidden charges?', a: 'No! You see the exact per-piece rate and platform fee before you confirm your booking.' },
+                { q: 'Do I need an account to check prices?', a: 'No, you can browse all services and city rates freely. Login is only needed when you place an order.' },
+              ].map((faq) => (
+                <div key={faq.q} className="order-item">
+                  <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 4 }}>{faq.q}</div>
+                  <div style={{ fontSize: '0.84rem', color: '#475569' }}>{faq.a}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Footer */}
+          <footer
+            style={{
+              background: '#1e1b4b',
+              color: '#c7d2fe',
+              borderRadius: 16,
+              padding: '24px',
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              gap: 16,
+              fontSize: '0.85rem',
+            }}
+          >
+            <div>
+              <div style={{ color: '#ffffff', fontWeight: 700, fontSize: '1rem', marginBottom: 6 }}>
+                QuickWash Platform
+              </div>
+              <div>Serving: {cities.map((c) => c.name).join(' • ') || 'Mumbai • Delhi • Bangalore • Gandhinagar'}</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div>Free Doorstep Pickup &amp; Drop</div>
+              <div>Support: 9:00 AM – 9:00 PM Daily</div>
+            </div>
+          </footer>
+
+          {/* Floating WhatsApp Button */}
+          <a
+            href="https://wa.me/919876543210"
+            target="_blank"
+            rel="noreferrer"
+            style={{
+              position: 'fixed',
+              bottom: 24,
+              right: 24,
+              background: '#16a34a',
+              color: '#ffffff',
+              padding: '12px 18px',
+              borderRadius: 999,
+              fontWeight: 700,
+              fontSize: '0.88rem',
+              textDecoration: 'none',
+              boxShadow: '0 4px 14px rgba(22, 163, 74, 0.4)',
+              zIndex: 40,
+            }}
+          >
+            Chat on WhatsApp
+          </a>
         </div>
       )}
 
@@ -1549,7 +1664,7 @@ export default function App() {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.5)',
+            background: 'rgba(15, 23, 42, 0.55)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1557,44 +1672,70 @@ export default function App() {
             padding: 16,
           }}
         >
-          <div className="card" style={{ maxWidth: 400, width: '100%' }}>
-            <div className="card-title">
-              <span>Login to Book Pickup</span>
-              <button
-                type="button"
-                className="btn btn-outline"
-                style={{ padding: '4px 10px', fontSize: '0.8rem' }}
-                onClick={() => setShowLoginModal(false)}
-              >
-                Close
-              </button>
+          <div className="card" style={{ maxWidth: 420, width: '100%', padding: '28px 24px', position: 'relative' }}>
+            <button
+              type="button"
+              onClick={() => setShowLoginModal(false)}
+              style={{
+                position: 'absolute',
+                top: 14,
+                right: 14,
+                border: 'none',
+                background: 'transparent',
+                fontSize: '1.1rem',
+                cursor: 'pointer',
+                color: '#64748b',
+              }}
+              aria-label="Close"
+            >
+              ✕
+            </button>
+            <div style={{ textAlign: 'center', marginBottom: 20 }}>
+              <div style={{ fontWeight: 800, fontSize: '1.15rem', color: '#4f46e5', marginBottom: 6 }}>
+                QuickWash
+              </div>
+              <div style={{ fontWeight: 700, fontSize: '1.1rem', color: '#0f172a' }}>
+                Schedule Pickup
+              </div>
             </div>
-            <p style={{ fontSize: '0.88rem', color: '#475569', marginBottom: 14 }}>
-              You can browse services and prices freely. Please log in to confirm your order.
-            </p>
             <form onSubmit={handleCustomerLogin}>
               <div className="form-group">
                 <label>Full Name</label>
                 <input
                   className="form-control"
-                  placeholder="e.g., Rahul Sharma"
+                  placeholder="Enter your name"
                   value={loginName}
                   onChange={(e) => setLoginName(e.target.value)}
                   required
                 />
               </div>
               <div className="form-group">
-                <label>Phone Number</label>
-                <input
-                  className="form-control"
-                  placeholder="e.g., 9876543210"
-                  value={loginPhone}
-                  onChange={(e) => setLoginPhone(e.target.value)}
-                  required
-                />
+                <label>Mobile</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <span
+                    className="form-control"
+                    style={{ width: 64, textAlign: 'center', background: '#f8fafc', color: '#475569' }}
+                  >
+                    +91
+                  </span>
+                  <input
+                    className="form-control"
+                    placeholder="Enter your mobile number"
+                    value={loginPhone}
+                    onChange={(e) => setLoginPhone(e.target.value)}
+                    required
+                  />
+                </div>
+                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 6 }}>
+                  We&apos;ll verify your mobile number to schedule your pickup
+                </div>
               </div>
-              <button type="submit" className="btn btn-primary">
-                Login & Confirm Order
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ background: '#4f46e5', marginTop: 6 }}
+              >
+                Continue →
               </button>
             </form>
           </div>
