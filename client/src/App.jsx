@@ -34,6 +34,29 @@ const HOURLY_SLOTS = [
 
 const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+const CLOTH_CATEGORIES = {
+  "Men's Wear": [
+    { item: 'Shirt / T-Shirt', price: 60 },
+    { item: 'Trousers / Jeans', price: 70 },
+    { item: 'Blazer / Suit (2pc)', price: 250 },
+  ],
+  "Women's Wear": [
+    { item: 'Kurti / Top', price: 70 },
+    { item: 'Saree (Regular / Silk)', price: 180 },
+    { item: 'Dress / Gown', price: 220 },
+  ],
+  'Household & Bedding': [
+    { item: 'Bedsheet (Single / Double)', price: 120 },
+    { item: 'Blanket / Quilt', price: 250 },
+    { item: 'Curtain (Per Panel)', price: 150 },
+  ],
+  'Shoes & Bags': [
+    { item: 'Sports Sneakers', price: 200 },
+    { item: 'Leather / Formal Shoes', price: 250 },
+    { item: 'Backpack / Handbag', price: 180 },
+  ],
+};
+
 const STATUS_LABELS = {
   PENDING_PICKUP: 'Searching for Laundry Partner...',
   ACCEPTED: 'Partner Assigned',
@@ -57,8 +80,15 @@ function getBadgeClass(status) {
   return 'badge badge-progress';
 }
 
+function getInitialRole() {
+  const path = window.location.pathname.toLowerCase();
+  if (path.startsWith('/admin')) return 'admin';
+  if (path.startsWith('/partner')) return 'partner';
+  return 'customer';
+}
+
 export default function App() {
-  const [role, setRole] = useState('customer'); // 'customer' | 'partner' | 'admin'
+  const [role] = useState(getInitialRole); // '/' -> customer, '/partner' -> partner, '/admin' -> admin
   const [socket, setSocket] = useState(null);
   const [toast, setToast] = useState('');
 
@@ -95,6 +125,13 @@ export default function App() {
   const [dropSlotTime, setDropSlotTime] = useState(HOURLY_SLOTS[0]);
   const [notes, setNotes] = useState('');
   const [myOrders, setMyOrders] = useState([]);
+  const [activeCategory, setActiveCategory] = useState("Men's Wear");
+  const [companyForm, setCompanyForm] = useState({
+    companyName: '',
+    contactName: '',
+    phone: '',
+    monthlyPieces: '100-500',
+  });
 
   // Partner auth & state
   const [partnerUser, setPartnerUser] = useState(() => {
@@ -414,27 +451,36 @@ export default function App() {
         </div>
 
         <div className="role-switcher">
-          <button
-            className={`role-btn ${role === 'customer' ? 'active' : ''}`}
-            onClick={() => setRole('customer')}
-          >
-            <User size={16} />
-            Customer
-          </button>
-          <button
-            className={`role-btn ${role === 'partner' ? 'active' : ''}`}
-            onClick={() => setRole('partner')}
-          >
-            <Truck size={16} />
-            Partner
-          </button>
-          <button
-            className={`role-btn ${role === 'admin' ? 'active' : ''}`}
-            onClick={() => setRole('admin')}
-          >
-            <ShieldCheck size={16} />
-            Admin
-          </button>
+          {role === 'customer' ? (
+            customerUser ? (
+              <button
+                type="button"
+                className="role-btn active"
+                onClick={() => {
+                  sessionStorage.removeItem('laundry_customer_user');
+                  setCustomerUser(null);
+                  setMyOrders([]);
+                }}
+              >
+                <User size={16} />
+                {customerUser.name} (Logout)
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="role-btn active"
+                onClick={() => setShowLoginModal(true)}
+              >
+                <User size={16} />
+                Customer Login
+              </button>
+            )
+          ) : (
+            <span className="role-btn active">
+              {role === 'partner' ? <Truck size={16} /> : <ShieldCheck size={16} />}
+              {role === 'partner' ? 'Partner Portal' : 'Admin Portal'}
+            </span>
+          )}
         </div>
       </header>
 
@@ -445,7 +491,154 @@ export default function App() {
       )}
 
       {role === 'customer' && (
-        <div className="grid-2">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+          {/* Promo Bar */}
+          <div
+            style={{
+              background: '#312e81',
+              color: '#e0e7ff',
+              textAlign: 'center',
+              padding: '8px 16px',
+              borderRadius: 10,
+              fontSize: '0.85rem',
+              fontWeight: 600,
+            }}
+          >
+            FLAT 20% OFF ON 1ST ORDER • FREE DOORSTEP PICKUP & DELIVERY • 9 AM – 9 PM SLOTS
+          </div>
+
+          {/* TumbleDry-Style Hero */}
+          <div
+            className="card"
+            style={{
+              background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+              color: '#ffffff',
+              padding: '36px 28px',
+            }}
+          >
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 20 }}>
+              <div style={{ maxWidth: 580 }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', opacity: 0.9, marginBottom: 8 }}>
+                  India&apos;s Smartest Laundry &amp; Dry Clean Platform
+                </div>
+                <h2 style={{ fontSize: '2rem', fontWeight: 800, lineHeight: 1.15, marginBottom: 12 }}>
+                  World Class DRY CLEAN &amp; LAUNDRY Service, NOW IN YOUR CITY
+                </h2>
+                <p style={{ fontSize: '0.98rem', opacity: 0.92, marginBottom: 16 }}>
+                  Free pickup &amp; drop in 2-hour slots (9 AM – 9 PM). Regular &amp; Express delivery in 24 hours to 4 days.
+                </p>
+                <a
+                  href="#book-pickup"
+                  className="btn"
+                  style={{ background: '#ffffff', color: '#4f46e5', fontWeight: 700 }}
+                >
+                  Schedule Free Pickup
+                </a>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                {[
+                  'Hohenstein Certified',
+                  'Hygiene in Focus',
+                  'Woolmark Certified',
+                  'German Eco-Friendly',
+                ].map((badge) => (
+                  <div
+                    key={badge}
+                    style={{
+                      background: 'rgba(255,255,255,0.16)',
+                      padding: '10px 14px',
+                      borderRadius: 10,
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      textAlign: 'center',
+                    }}
+                  >
+                    {badge}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Our Expert Services (6 Cards) */}
+          <div className="card">
+            <div className="card-title">
+              <span>Our Expert Services</span>
+              <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Click any service to book</span>
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                gap: 12,
+              }}
+            >
+              {[
+                { name: 'Wash & Fold', desc: 'Daily laundry, tumble dried & folded' },
+                { name: 'Wash & Iron', desc: 'Crisp steam-ironed garments' },
+                { name: 'Dry Clean', desc: 'Eco-friendly Lagoon care' },
+                { name: 'Express 24h', desc: 'Next-day priority delivery' },
+                { name: 'Shoe Cleaning', desc: 'Sneakers, leather & suede care' },
+                { name: 'Curtain & Carpet', desc: 'Deep stain & dust removal' },
+              ].map((svc) => (
+                <button
+                  key={svc.name}
+                  type="button"
+                  onClick={() => setServiceType(svc.name)}
+                  className="order-item"
+                  style={{
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    borderColor: serviceType === svc.name ? '#4f46e5' : '#e2e8f0',
+                    background: serviceType === svc.name ? '#eef2ff' : '#f8fafc',
+                  }}
+                >
+                  <div style={{ fontWeight: 700, color: '#312e81', marginBottom: 4 }}>{svc.name}</div>
+                  <div style={{ fontSize: '0.78rem', color: '#475569' }}>{svc.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 6-Stage Process */}
+          <div className="card">
+            <div className="card-title">
+              <span>6-Stage Process for Unmatched Garment Care</span>
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                gap: 10,
+              }}
+            >
+              {[
+                '1. Sorting & Inspection',
+                '2. Stain Treatment',
+                '3. Processing',
+                '4. Steam Finishing',
+                '5. Quality Check',
+                '6. Hygienic Packing',
+              ].map((stage) => (
+                <div
+                  key={stage}
+                  style={{
+                    background: '#eef2ff',
+                    color: '#312e81',
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    textAlign: 'center',
+                  }}
+                >
+                  {stage}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div id="book-pickup" className="grid-2">
           <div className="card">
             <div className="card-title">
               <span>Book Laundry Pickup</span>
@@ -711,6 +904,107 @@ export default function App() {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+
+          <div className="grid-2">
+            <div className="card">
+              <div className="card-title">
+                <span>Category-Wise Clothes & Prices</span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+                {Object.keys(CLOTH_CATEGORIES).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`btn ${activeCategory === cat ? 'btn-primary' : 'btn-outline'}`}
+                    style={{ padding: '6px 12px', fontSize: '0.8rem', width: 'auto' }}
+                    onClick={() => setActiveCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+              <table style={{ width: '100%', fontSize: '0.88rem', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ textAlign: 'left', borderBottom: '1px solid #cbd5e1' }}>
+                    <th style={{ padding: '6px 0' }}>Item</th>
+                    <th style={{ padding: '6px 0', textAlign: 'right' }}>Price / piece</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {CLOTH_CATEGORIES[activeCategory].map((row) => (
+                    <tr key={row.item} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      <td style={{ padding: '8px 0' }}>{row.item}</td>
+                      <td style={{ padding: '8px 0', textAlign: 'right', fontWeight: 700 }}>
+                        ₹{row.price}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="card">
+              <div className="card-title">
+                <span>Company / Corporate Bulk Laundry</span>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setToast(`Corporate inquiry submitted for ${companyForm.companyName}!`);
+                  setCompanyForm({ companyName: '', contactName: '', phone: '', monthlyPieces: '100-500' });
+                }}
+              >
+                <div className="form-group">
+                  <label>Company / Hotel / PG Name</label>
+                  <input
+                    className="form-control"
+                    placeholder="e.g., Grand Stay Hotel"
+                    value={companyForm.companyName}
+                    onChange={(e) => setCompanyForm({ ...companyForm, companyName: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Contact Person</label>
+                    <input
+                      className="form-control"
+                      placeholder="e.g., Amit Patel"
+                      value={companyForm.contactName}
+                      onChange={(e) => setCompanyForm({ ...companyForm, contactName: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Phone Number</label>
+                    <input
+                      className="form-control"
+                      placeholder="e.g., 9876543210"
+                      value={companyForm.phone}
+                      onChange={(e) => setCompanyForm({ ...companyForm, phone: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Estimated Monthly Pieces</label>
+                  <select
+                    className="form-control"
+                    value={companyForm.monthlyPieces}
+                    onChange={(e) => setCompanyForm({ ...companyForm, monthlyPieces: e.target.value })}
+                  >
+                    <option value="100-500">100 – 500 pieces / month</option>
+                    <option value="500-2000">500 – 2,000 pieces / month</option>
+                    <option value="2000+">2,000+ pieces / month</option>
+                  </select>
+                </div>
+                <button type="submit" className="btn btn-primary">
+                  Request Corporate Quote
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       )}
